@@ -216,3 +216,8 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# Local analytics data and credentials
+data/*.sqlite3
+data/*.sqlite3-*
+.streamlit/secrets.toml

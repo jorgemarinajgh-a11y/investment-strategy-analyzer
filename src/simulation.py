@@ -1,14 +1,50 @@
-from analysis import calculate_return, beat_spy
+"""Historical portfolio backtests and reproducible block-free bootstrap scenarios."""
+import numpy as np
+import pandas as pd
+
 
 def simulator(money, data):
-    gain = calculate_return(data) * money / 100
-    return gain + money, gain 
+    gain = (data["Close"].iloc[-1] / data["Close"].iloc[0] - 1) * money
+    return money + gain, gain
+
 
 def simulate_all(stocks, money, data, spy_return):
     results = {}
     for stock in stocks:
-        res, gain = simulator(money, data[stock])
-        better_than_spy = beat_spy(gain, spy_return)
-            
-        results[stock] = (res, gain, better_than_spy)
+        value, gain = simulator(money, data[stock])
+        percent_return = (data[stock]["Close"].iloc[-1] / data[stock]["Close"].iloc[0] - 1) * 100
+        results[stock] = (value, gain, percent_return > spy_return)
     return results
+
+
+def portfolio_value(prices, weights, initial=10000, rebalance="buy_and_hold"):
+    """Long-only fully invested, frictionless hypothetical backtest.
+    Rebalance at month-end close, applying target weights to subsequent returns.
+    """
+    w = pd.Series(weights, dtype=float).reindex(prices.columns)
+    if w.isna().any() or (w < 0).any() or not np.isclose(w.sum(), 1) or initial <= 0:
+        raise ValueError("Weights must be nonnegative and total 100%; initial value must be positive.")
+    if rebalance not in {"buy_and_hold", "monthly"}:
+        raise ValueError("Unsupported rebalance frequency.")
+    holdings = initial * w / prices.iloc[0]
+    values = []
+    for i, (date, row) in enumerate(prices.iterrows()):
+        value = float((holdings * row).sum())
+        values.append(value)
+        if rebalance == "monthly" and i + 1 < len(prices) and date.month != prices.index[i+1].month:
+            holdings = value * w / row
+    return pd.Series(values, index=prices.index, name="Portfolio")
+
+
+def bootstrap_scenarios(values, horizon=252, paths=1000, seed=42):
+    """IID daily-return bootstrap; illustrative scenarios, not a forecast."""
+    if horizon <= 0 or paths <= 0:
+        raise ValueError("Positive horizon and path count required.")
+    returns = values.pct_change().dropna().to_numpy()
+    if len(returns) < 2 or not np.isfinite(returns).all() or (returns <= -1).any():
+        raise ValueError("Insufficient valid historical returns.")
+    samples = np.random.default_rng(seed).choice(returns, size=(paths, horizon), replace=True)
+    simulated = values.iloc[-1] * np.cumprod(1 + samples, axis=1)
+    paths_with_start = np.column_stack([np.full(paths, values.iloc[-1]), simulated])
+    return pd.DataFrame(np.percentile(paths_with_start, [5, 50, 95], axis=0).T,
+                        columns=["5th percentile", "Median", "95th percentile"])
