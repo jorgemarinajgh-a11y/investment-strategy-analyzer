@@ -48,3 +48,31 @@ def bootstrap_scenarios(values, horizon=252, paths=1000, seed=42):
     paths_with_start = np.column_stack([np.full(paths, values.iloc[-1]), simulated])
     return pd.DataFrame(np.percentile(paths_with_start, [5, 50, 95], axis=0).T,
                         columns=["5th percentile", "Median", "95th percentile"])
+
+
+def recurring_backtest(prices, initial, monthly):
+    """Compare fractional-share investments with the same cash contributions."""
+    if not all(np.isfinite(amount) and amount >= 0 for amount in (initial, monthly)):
+        raise ValueError("Initial and monthly contributions must be finite and nonnegative.")
+    if initial == 0 and monthly == 0:
+        raise ValueError("Enter an initial or monthly contribution.")
+    if not isinstance(prices.index, pd.DatetimeIndex) or prices.index.hasnans:
+        raise ValueError("Prices require dated observations.")
+    if (len(prices) < 2 or prices.empty or not prices.index.is_unique
+            or not prices.index.is_monotonic_increasing or not prices.columns.is_unique):
+        raise ValueError("Prices must contain at least two unique, sorted dates and unique assets.")
+    if not np.isfinite(prices.to_numpy()).all() or (prices <= 0).any().any():
+        raise ValueError("Prices must be finite and positive.")
+
+    months = prices.index.to_period("M")
+    if (np.diff(months.asi8) > 1).any():
+        raise ValueError("The price history is missing one or more complete months.")
+    deposits = pd.Series(0.0, index=prices.index, name="Monthly deposits")
+    completed_months = np.r_[months[:-1] != months[1:], False]
+    deposits.iloc[completed_months] = monthly
+    cash_flows = deposits.copy()
+    cash_flows.iloc[0] += initial
+    contributions = cash_flows.cumsum().rename("Total contributed")
+    shares = prices.rdiv(cash_flows, axis=0).cumsum()
+    balances = shares * prices
+    return balances, contributions, deposits

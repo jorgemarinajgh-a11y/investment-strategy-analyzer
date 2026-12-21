@@ -15,6 +15,17 @@ class DashboardTests(unittest.TestCase):
         app.slider[0].set_value(10).run(timeout=20)
         self.assertEqual(len(app.exception), 0)
 
+    def test_historical_contributions(self):
+        from streamlit.testing.v1 import AppTest
+        root = Path(__file__).resolve().parents[1]
+        app = AppTest.from_file(str(root / "pages" / "2_Historical_Contributions.py"))
+        app.run(timeout=20)
+        self.assertEqual(len(app.exception), 0)
+        self.assertEqual(app.title[0].value, "Historical Contributions")
+        app.number_input[1].set_value(0)
+        app.button[0].click().run(timeout=20)
+        self.assertEqual(len(app.exception), 0)
+
     def test_historical_dashboard(self):
         from streamlit.testing.v1 import AppTest
         root = Path(__file__).resolve().parents[1]
