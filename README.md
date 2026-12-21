@@ -1,8 +1,11 @@
 # Investment Strategy Analyzer
 
-An interactive financial analytics project combining data engineering, portfolio research and statistical simulation. It extends an earlier Python stock comparison script into a reproducible research workflow.
+An interactive tool for comparing savings and investment scenarios, exploring historical portfolio performance, and understanding financial risk. The project combines personal finance simulation with a reproducible market data workflow.
 
 ## What it does
+
+- Compares long-term savings and investment scenarios using editable annual returns, fees, inflation and monthly contributions.
+- Shows projected balance, purchasing power, net gains, fee drag and time to a nominal savings target.
 
 - Collects adjusted closing prices with Yahoo Finance or uses deterministic synthetic demo data.
 - Validates, aligns and persists price histories in SQLite, with a record of each ingestion.
@@ -11,6 +14,12 @@ An interactive financial analytics project combining data engineering, portfolio
 - Backtests long-only portfolios using custom target weights and buy-and-hold or monthly rebalancing.
 - Generates reproducible historical-return bootstrap scenarios (not forecasts).
 - Presents the results in an interactive Streamlit dashboard with CSV exports.
+
+## Savings & Investment
+
+Open **Savings and Investment** in the Streamlit sidebar. Set your initial capital, monthly contribution and investment horizon, then add or edit up to eight scenarios. Compare idle cash, savings and hypothetical investment returns using identical cash flows.
+
+The default rates are illustrative assumptions, not live rates, recommendations or forecasts. Currency labels do not convert currencies. The comparison can be exported as a summary or a complete monthly CSV.
 
 ## Example output
 
@@ -58,10 +67,14 @@ Yahoo Finance / reproducible synthetic data
 | `src/analysis.py` | Returns, risk measures, alignment and benchmark comparisons |
 | `src/simulation.py` | Historical investment simulation, portfolio rebalancing and bootstrap |
 | `src/main.py` | Command-line interface |
-| `app.py` | Interactive dashboard and CSV export |
+| `src/projections.py` | Monthly savings and investment scenario comparison |
+| `pages/1_Savings_and_Investment.py` | Interactive savings simulator and CSV export |
+| `app.py` | Interactive historical dashboard and CSV export |
 | `tests/` | Deterministic unit tests |
 
 ## Methodology and limitations
+
+Long-term projections assume constant effective annual returns and fees, converted to monthly factors. Contributions arrive at month-end, after growth and fees. Purchasing power discounts the projected balance using a constant annual inflation assumption. Fee impact compares the final balance against an otherwise identical zero-fee scenario. Targets are nominal and evaluated at month-end (including the starting balance). Taxes, transaction costs and changing returns are excluded.
 
 Prices use adjusted closes in live mode; calculations use common observed dates, with no silent forward-fill. Daily risk is annualized with 252 trading days. CAGR uses actual elapsed calendar time. Sharpe uses daily excess returns with a configurable constant annual risk-free rate. Backtests assume fractional shares, no fees, taxes or slippage, and no contributions or withdrawals. Monthly rebalancing uses month-end close data for subsequent returns.
 
@@ -69,6 +82,7 @@ Bootstrap scenarios resample daily portfolio returns independently, so they igno
 
 ## Development roadmap
 
+- Add historical backtests with recurring monthly contributions.
 - Add scheduled incremental ingestion with monitoring and data-quality checks.
 - Add transaction costs, rolling backtests and benchmark-relative statistics.
 - Add a grounded natural-language report based only on computed metrics, with provenance and validation.

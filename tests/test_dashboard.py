@@ -1,0 +1,28 @@
+import importlib.util
+import unittest
+from pathlib import Path
+
+
+@unittest.skipUnless(importlib.util.find_spec("streamlit"), "Streamlit is not installed")
+class DashboardTests(unittest.TestCase):
+    def test_savings_page(self):
+        from streamlit.testing.v1 import AppTest
+        root = Path(__file__).resolve().parents[1]
+        app = AppTest.from_file(str(root / "pages" / "1_Savings_and_Investment.py"))
+        app.run(timeout=20)
+        self.assertEqual(len(app.exception), 0)
+        self.assertEqual(app.title[0].value, "Savings & Investment")
+        app.slider[0].set_value(10).run(timeout=20)
+        self.assertEqual(len(app.exception), 0)
+
+    def test_historical_dashboard(self):
+        from streamlit.testing.v1 import AppTest
+        root = Path(__file__).resolve().parents[1]
+        app = AppTest.from_file(str(root / "app.py"))
+        app.run(timeout=30)
+        self.assertEqual(len(app.exception), 0)
+        self.assertEqual(app.title[0].value, "Investment Strategy Analyzer")
+
+
+if __name__ == "__main__":
+    unittest.main()
