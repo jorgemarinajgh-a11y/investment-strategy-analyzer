@@ -76,3 +76,17 @@ def recurring_backtest(prices, initial, monthly):
     shares = prices.rdiv(cash_flows, axis=0).cumsum()
     balances = shares * prices
     return balances, contributions, deposits
+
+
+def select_price_window(prices, start, end):
+    start, end = pd.Timestamp(start), pd.Timestamp(end)
+    if pd.isna(start) or pd.isna(end) or start > end:
+        raise ValueError("Choose a valid start and end date.")
+    if prices.empty or not isinstance(prices.index, pd.DatetimeIndex):
+        raise ValueError("No dated prices available.")
+    if start < prices.index.min() or end > prices.index.max():
+        raise ValueError("Select dates within the available price history.")
+    selected = prices.loc[(prices.index >= start) & (prices.index <= end)]
+    if len(selected) < 2:
+        raise ValueError("Select a period with at least two trading days.")
+    return selected

@@ -4,7 +4,7 @@ import streamlit as st
 
 from src.analysis import align_prices
 from src.data_collection import collect
-from src.simulation import recurring_backtest
+from src.simulation import recurring_backtest, select_price_window
 
 st.set_page_config(page_title="Historical Contributions", layout="wide")
 st.title("Historical Contributions")
@@ -19,20 +19,36 @@ with st.sidebar:
     monthly = st.number_input("Monthly contribution ($)", min_value=0, value=200, step=25)
     run = st.button("Run backtest", type="primary")
 
-if run or "contribution_backtest" not in st.session_state:
+if run or "contribution_prices" not in st.session_state:
     symbols = list(dict.fromkeys(t.strip().upper() for t in tickers.split(",") if t.strip()))
     if not 1 <= len(symbols) <= 8 or not all(re.fullmatch(r"[A-Z0-9.^=-]{1,15}", t) for t in symbols):
         st.error("Enter one to eight valid tickers.")
         st.stop()
     try:
         prices = align_prices(collect(symbols, period, source))
-        balances, contributed, deposits = recurring_backtest(prices, initial, monthly)
-        st.session_state.contribution_backtest = (balances, contributed, deposits, source, initial, monthly)
+        if initial == 0 and monthly == 0:
+            raise ValueError("Enter an initial or monthly contribution.")
+        st.session_state.contribution_prices = (prices, source, initial, monthly)
     except (ValueError, TypeError) as exc:
         st.error(str(exc))
         st.stop()
 
-balances, contributed, deposits, source, initial, monthly = st.session_state.contribution_backtest
+prices, source, initial, monthly = st.session_state.contribution_prices
+first, last = prices.index[0].date(), prices.index[-1].date()
+st.subheader("Backtest dates")
+st.caption("Choose any period within the loaded history. Results use the first and last available trading dates in this range.")
+left, right = st.columns(2)
+start = left.date_input("Start date", first, min_value=first, max_value=last,
+                        key=f"history_start_{first}_{last}")
+end = right.date_input("End date", last, min_value=first, max_value=last,
+                       key=f"history_end_{first}_{last}")
+try:
+    selected = select_price_window(prices, start, end)
+    balances, contributed, deposits = recurring_backtest(selected, initial, monthly)
+except (ValueError, TypeError) as exc:
+    st.error(str(exc))
+    st.stop()
+
 if source == "demo":
     st.warning("SYNTHETIC DEMO — prices are simulated and do not represent actual market history.")
 else:

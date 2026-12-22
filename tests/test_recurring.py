@@ -2,7 +2,7 @@ import unittest
 import numpy as np
 import pandas as pd
 
-from src.simulation import recurring_backtest
+from src.simulation import recurring_backtest, select_price_window
 
 
 class RecurringBacktestTests(unittest.TestCase):
@@ -37,6 +37,20 @@ class RecurringBacktestTests(unittest.TestCase):
     def test_missing_month_is_rejected(self):
         with self.assertRaises(ValueError):
             recurring_backtest(self.prices.iloc[[0, -1]], 100, 50)
+
+    def test_custom_window_uses_only_selected_trading_days(self):
+        selected = select_price_window(self.prices, "2025-01-03", "2025-03-02")
+        balances, contributions, deposits = recurring_backtest(selected, 100, 50)
+        self.assertEqual(list(selected.index), list(self.prices.index[1:3]))
+        np.testing.assert_allclose(balances["A"], [150, 75])
+        np.testing.assert_allclose(contributions, [150, 150])
+
+    def test_custom_window_rejects_invalid_dates(self):
+        for start, end in [("2025-03-02", "2025-01-03"),
+                           ("2025-01-01", "2025-03-03"),
+                           ("2025-01-02", "2025-01-03")]:
+            with self.assertRaises(ValueError):
+                select_price_window(self.prices, start, end)
 
     def test_invalid_inputs(self):
         for initial, monthly in [(-1, 50), (100, -1), (0, 0), (float("nan"), 50)]:

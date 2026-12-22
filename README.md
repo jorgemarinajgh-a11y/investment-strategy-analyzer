@@ -24,7 +24,7 @@ The default rates are illustrative assumptions, not live rates, recommendations 
 
 ## Historical Contributions
 
-Open **Historical Contributions** in the sidebar to compare up to eight assets with the same initial capital and monthly deposits. The cash baseline earns no interest. The dashboard shows account value, actual contributions, and net gains or losses, with CSV export.
+Open **Historical Contributions** in the sidebar to compare up to eight assets with the same initial capital and monthly deposits. Select custom start and end dates within the loaded price history to explore specific market periods. The cash baseline earns no interest. The dashboard shows account value, actual contributions, and net gains or losses, with CSV export.
 
 The initial deposit is invested at the first common close. Monthly deposits use the last observed common close before the next month; the final observed month is excluded. Fractional shares are assumed, and fees, taxes, and currency conversion are not modeled. Synthetic mode is for demonstration; Yahoo Finance mode uses historical adjusted closes.
 

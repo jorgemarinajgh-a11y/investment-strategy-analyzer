@@ -1,4 +1,5 @@
 import importlib.util
+from datetime import timedelta
 import unittest
 from pathlib import Path
 
@@ -22,6 +23,9 @@ class DashboardTests(unittest.TestCase):
         app.run(timeout=20)
         self.assertEqual(len(app.exception), 0)
         self.assertEqual(app.title[0].value, "Historical Contributions")
+        start = app.date_input[0].value
+        app.date_input[0].set_value(start + timedelta(days=180)).run(timeout=20)
+        self.assertEqual(len(app.exception), 0)
         app.number_input[1].set_value(0)
         app.button[0].click().run(timeout=20)
         self.assertEqual(len(app.exception), 0)
