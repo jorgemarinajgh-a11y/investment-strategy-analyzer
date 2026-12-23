@@ -1,0 +1,48 @@
+import importlib.util
+from datetime import timedelta
+import unittest
+from pathlib import Path
+
+
+@unittest.skipUnless(importlib.util.find_spec("streamlit"), "Streamlit is not installed")
+class DashboardTests(unittest.TestCase):
+    def test_savings_page(self):
+        from streamlit.testing.v1 import AppTest
+        root = Path(__file__).resolve().parents[1]
+        app = AppTest.from_file(str(root / "pages" / "1_Savings_and_Investment.py"))
+        app.run(timeout=20)
+        self.assertEqual(len(app.exception), 0)
+        self.assertEqual(app.title[0].value, "Savings & Investment")
+        app.slider[0].set_value(10).run(timeout=20)
+        self.assertEqual(len(app.exception), 0)
+
+    def test_historical_contributions(self):
+        from streamlit.testing.v1 import AppTest
+        root = Path(__file__).resolve().parents[1]
+        app = AppTest.from_file(str(root / "pages" / "2_Historical_Contributions.py"))
+        app.run(timeout=20)
+        self.assertEqual(len(app.exception), 0)
+        self.assertEqual(app.title[0].value, "Historical Contributions")
+        start = app.date_input[0].value
+        app.date_input[0].set_value(start + timedelta(days=180)).run(timeout=20)
+        self.assertEqual(len(app.exception), 0)
+        app.number_input[2].set_value(1.0).run(timeout=20)
+        self.assertEqual(len(app.exception), 0)
+        results = app.dataframe[0].value
+        self.assertGreater(results.loc["SPY", "Fee impact ($)"], 0)
+        self.assertEqual(results.loc["Cash (no interest)", "Fee impact ($)"], 0)
+        app.number_input[1].set_value(0)
+        app.button[0].click().run(timeout=20)
+        self.assertEqual(len(app.exception), 0)
+
+    def test_historical_dashboard(self):
+        from streamlit.testing.v1 import AppTest
+        root = Path(__file__).resolve().parents[1]
+        app = AppTest.from_file(str(root / "app.py"))
+        app.run(timeout=30)
+        self.assertEqual(len(app.exception), 0)
+        self.assertEqual(app.title[0].value, "Investment Strategy Analyzer")
+
+
+if __name__ == "__main__":
+    unittest.main()
