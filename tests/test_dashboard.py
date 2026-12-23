@@ -26,6 +26,11 @@ class DashboardTests(unittest.TestCase):
         start = app.date_input[0].value
         app.date_input[0].set_value(start + timedelta(days=180)).run(timeout=20)
         self.assertEqual(len(app.exception), 0)
+        app.number_input[2].set_value(1.0).run(timeout=20)
+        self.assertEqual(len(app.exception), 0)
+        results = app.dataframe[0].value
+        self.assertGreater(results.loc["SPY", "Fee impact ($)"], 0)
+        self.assertEqual(results.loc["Cash (no interest)", "Fee impact ($)"], 0)
         app.number_input[1].set_value(0)
         app.button[0].click().run(timeout=20)
         self.assertEqual(len(app.exception), 0)

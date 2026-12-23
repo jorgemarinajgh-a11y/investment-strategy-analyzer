@@ -50,10 +50,12 @@ def bootstrap_scenarios(values, horizon=252, paths=1000, seed=42):
                         columns=["5th percentile", "Median", "95th percentile"])
 
 
-def recurring_backtest(prices, initial, monthly):
+def recurring_backtest(prices, initial, monthly, annual_fee=0.0):
     """Compare fractional-share investments with the same cash contributions."""
     if not all(np.isfinite(amount) and amount >= 0 for amount in (initial, monthly)):
         raise ValueError("Initial and monthly contributions must be finite and nonnegative.")
+    if not np.isfinite(annual_fee) or not 0 <= annual_fee < 1:
+        raise ValueError("Annual fee must be at least 0 and less than 1.")
     if initial == 0 and monthly == 0:
         raise ValueError("Enter an initial or monthly contribution.")
     if not isinstance(prices.index, pd.DatetimeIndex) or prices.index.hasnans:
@@ -73,7 +75,15 @@ def recurring_backtest(prices, initial, monthly):
     cash_flows = deposits.copy()
     cash_flows.iloc[0] += initial
     contributions = cash_flows.cumsum().rename("Total contributed")
-    shares = prices.rdiv(cash_flows, axis=0).cumsum()
+    purchases = prices.rdiv(cash_flows, axis=0)
+    if annual_fee == 0:
+        shares = purchases.cumsum()
+    else:
+        holdings = purchases.to_numpy(copy=True)
+        elapsed_days = np.diff(prices.index) / np.timedelta64(1, "D")
+        for i, days in enumerate(elapsed_days, start=1):
+            holdings[i] += holdings[i - 1] * (1 - annual_fee) ** (days / 365)
+        shares = pd.DataFrame(holdings, index=prices.index, columns=prices.columns)
     balances = shares * prices
     return balances, contributions, deposits
 

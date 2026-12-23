@@ -17,6 +17,7 @@ with st.sidebar:
     period = st.selectbox("History", ["6mo", "1y", "2y", "5y"], index=3)
     initial = st.number_input("Initial capital ($)", min_value=0, value=1000, step=100)
     monthly = st.number_input("Monthly contribution ($)", min_value=0, value=200, step=25)
+    annual_fee = st.number_input("Additional annual fee (%)", min_value=0.0, max_value=25.0, value=0.0, step=0.1)
     run = st.button("Run backtest", type="primary")
 
 if run or "contribution_prices" not in st.session_state:
@@ -44,7 +45,8 @@ end = right.date_input("End date", last, min_value=first, max_value=last,
                        key=f"history_end_{first}_{last}")
 try:
     selected = select_price_window(prices, start, end)
-    balances, contributed, deposits = recurring_backtest(selected, initial, monthly)
+    gross, contributed, deposits = recurring_backtest(selected, initial, monthly)
+    balances = recurring_backtest(selected, initial, monthly, annual_fee / 100)[0] if annual_fee else gross
 except (ValueError, TypeError) as exc:
     st.error(str(exc))
     st.stop()
@@ -55,19 +57,23 @@ else:
     st.info("Historical adjusted closing prices from Yahoo Finance. Compare assets quoted in the same currency; no currency conversion is performed.")
 
 st.caption(f"{balances.index[0].date()} to {balances.index[-1].date()} · "
-           f"${initial:,.0f} initially · ${monthly:,.0f} monthly")
+           f"${initial:,.0f} initially · ${monthly:,.0f} monthly · {annual_fee:g}% annual fee")
 comparison = balances.assign(**{"Cash (no interest)": contributed})
 st.metric("Total contributed", f"${contributed.iloc[-1]:,.2f}")
 st.subheader("Account value over time")
 st.line_chart(comparison)
 st.subheader("Results")
 ending = comparison.iloc[-1]
+gross_ending = gross.assign(**{"Cash (no interest)": contributed}).iloc[-1]
 summary = pd.DataFrame({
     "Ending balance ($)": ending,
     "Total contributed ($)": contributed.iloc[-1],
     "Net gain / loss ($)": ending - contributed.iloc[-1],
+    "Ending balance without fee ($)": gross_ending,
+    "Fee impact ($)": gross_ending - ending,
 })
 st.dataframe(summary.round(2), use_container_width=True)
+st.caption("Fee impact is the difference in ending value, including lost growth, not just fees paid.")
 st.subheader("Growth after contributions")
 st.line_chart(balances.sub(contributed, axis=0))
 st.download_button("Download historical comparison",
@@ -80,6 +86,8 @@ with st.expander("Backtest assumptions"):
     Monthly contributions buy more shares at the last common observed close before the next calendar month.
     The final observed month is excluded from monthly deposits because it may be incomplete.
     Each asset receives identical deposits; cash earns no interest.
-    Adjusted prices approximate reinvested distributions. Fees, taxes, slippage and foreign exchange are excluded.
+    Adjusted prices approximate reinvested distributions. The optional fee is an additional hypothetical account fee,
+    applied to existing holdings using elapsed calendar days and a 365-day year before each new deposit.
+    Cash has no fee. Taxes, transaction costs, slippage and foreign exchange are excluded.
     Historical returns are not forecasts.
     """)

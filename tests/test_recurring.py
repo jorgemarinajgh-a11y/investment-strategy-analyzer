@@ -52,6 +52,31 @@ class RecurringBacktestTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 select_price_window(self.prices, start, end)
 
+    def test_annual_fee_on_flat_prices(self):
+        dates = pd.date_range("2025-01-01", "2026-01-01", freq="D")
+        prices = pd.DataFrame({"A": 10.0}, index=dates)
+        balances, contributed, _ = recurring_backtest(prices, 1000, 0, annual_fee=0.01)
+        self.assertAlmostEqual(balances["A"].iloc[-1], 990)
+        self.assertEqual(contributed.iloc[-1], 1000)
+
+    def test_fee_applies_before_new_deposits(self):
+        balances, contributed, deposits = recurring_backtest(self.prices, 100, 50, annual_fee=0.1)
+        factor = 0.9 ** (29 / 365)
+        self.assertAlmostEqual(balances["A"].iloc[1], 200 * factor + 50)
+        self.assertAlmostEqual(balances["B"].iloc[1], 100 * factor + 50)
+        np.testing.assert_allclose(contributed, [100, 150, 200, 200])
+        np.testing.assert_allclose(deposits, [0, 50, 50, 0])
+
+    def test_zero_fee_matches_default(self):
+        default = recurring_backtest(self.prices, 100, 50)
+        explicit = recurring_backtest(self.prices, 100, 50, annual_fee=0)
+        pd.testing.assert_frame_equal(default[0], explicit[0])
+
+    def test_invalid_annual_fee(self):
+        for fee in [-0.01, 1, float("nan"), float("inf")]:
+            with self.assertRaises(ValueError):
+                recurring_backtest(self.prices, 100, 50, annual_fee=fee)
+
     def test_invalid_inputs(self):
         for initial, monthly in [(-1, 50), (100, -1), (0, 0), (float("nan"), 50)]:
             with self.assertRaises(ValueError):
