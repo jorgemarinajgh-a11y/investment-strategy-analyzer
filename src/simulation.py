@@ -100,3 +100,15 @@ def select_price_window(prices, start, end):
     if len(selected) < 2:
         raise ValueError("Select a period with at least two trading days.")
     return selected
+
+
+def inflation_adjusted_values(balances, annual_inflation):
+    if not np.isfinite(annual_inflation) or annual_inflation <= -1:
+        raise ValueError("Annual inflation must be greater than -100%.")
+    if balances.empty or not isinstance(balances.index, pd.DatetimeIndex):
+        raise ValueError("Balances require dated observations.")
+    if balances.index.hasnans or not balances.index.is_monotonic_increasing:
+        raise ValueError("Balance dates must be valid and sorted.")
+    elapsed_years = (balances.index - balances.index[0]).total_seconds() / (365 * 86400)
+    factors = (1 + annual_inflation) ** elapsed_years
+    return balances.div(factors, axis=0)

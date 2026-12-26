@@ -2,7 +2,7 @@ import unittest
 import numpy as np
 import pandas as pd
 
-from src.simulation import recurring_backtest, select_price_window
+from src.simulation import inflation_adjusted_values, recurring_backtest, select_price_window
 
 
 class RecurringBacktestTests(unittest.TestCase):
@@ -76,6 +76,27 @@ class RecurringBacktestTests(unittest.TestCase):
         for fee in [-0.01, 1, float("nan"), float("inf")]:
             with self.assertRaises(ValueError):
                 recurring_backtest(self.prices, 100, 50, annual_fee=fee)
+
+    def test_purchasing_power_uses_actual_elapsed_days(self):
+        dates = pd.to_datetime(["2025-01-01", "2025-07-02", "2026-01-01"])
+        balances = pd.DataFrame({"Cash": [1000, 1000, 1000], "A": [1000, 1100, 1210]}, index=dates)
+        real = inflation_adjusted_values(balances, 0.1)
+        np.testing.assert_allclose(real.iloc[0], balances.iloc[0])
+        self.assertAlmostEqual(real.loc[dates[1], "Cash"], 1000 / 1.1 ** (182 / 365))
+        self.assertAlmostEqual(real.iloc[-1]["Cash"], 1000 / 1.1)
+        self.assertAlmostEqual(real.iloc[-1]["A"], 1100)
+
+    def test_zero_inflation_preserves_values(self):
+        balances, _, _ = recurring_backtest(self.prices, 100, 50)
+        pd.testing.assert_frame_equal(inflation_adjusted_values(balances, 0), balances)
+
+    def test_deflation_and_invalid_rates(self):
+        balances, _, _ = recurring_backtest(self.prices, 100, 50)
+        real = inflation_adjusted_values(balances, -0.02)
+        self.assertGreater(real.iloc[-1]["B"], balances.iloc[-1]["B"])
+        for rate in [-1, float("nan"), float("inf")]:
+            with self.assertRaises(ValueError):
+                inflation_adjusted_values(balances, rate)
 
     def test_invalid_inputs(self):
         for initial, monthly in [(-1, 50), (100, -1), (0, 0), (float("nan"), 50)]:

@@ -4,7 +4,7 @@ import streamlit as st
 
 from src.analysis import align_prices
 from src.data_collection import collect
-from src.simulation import recurring_backtest, select_price_window
+from src.simulation import inflation_adjusted_values, recurring_backtest, select_price_window
 
 st.set_page_config(page_title="Historical Contributions", layout="wide")
 st.title("Historical Contributions")
@@ -18,6 +18,7 @@ with st.sidebar:
     initial = st.number_input("Initial capital ($)", min_value=0, value=1000, step=100)
     monthly = st.number_input("Monthly contribution ($)", min_value=0, value=200, step=25)
     annual_fee = st.number_input("Additional annual fee (%)", min_value=0.0, max_value=25.0, value=0.0, step=0.1)
+    inflation = st.number_input("Assumed annual inflation (%)", min_value=-10.0, max_value=25.0, value=0.0, step=0.5)
     run = st.button("Run backtest", type="primary")
 
 if run or "contribution_prices" not in st.session_state:
@@ -59,25 +60,29 @@ else:
 st.caption(f"{balances.index[0].date()} to {balances.index[-1].date()} · "
            f"${initial:,.0f} initially · ${monthly:,.0f} monthly · {annual_fee:g}% annual fee")
 comparison = balances.assign(**{"Cash (no interest)": contributed})
+real_comparison = inflation_adjusted_values(comparison, inflation / 100)
 st.metric("Total contributed", f"${contributed.iloc[-1]:,.2f}")
 st.subheader("Account value over time")
-st.line_chart(comparison)
+value_basis = st.radio("Value basis", ["Nominal dollars", "Starting-date dollars"], horizontal=True)
+st.line_chart(real_comparison if value_basis == "Starting-date dollars" else comparison)
 st.subheader("Results")
 ending = comparison.iloc[-1]
 gross_ending = gross.assign(**{"Cash (no interest)": contributed}).iloc[-1]
 summary = pd.DataFrame({
     "Ending balance ($)": ending,
+    "Ending purchasing power ($)": real_comparison.iloc[-1],
     "Total contributed ($)": contributed.iloc[-1],
     "Net gain / loss ($)": ending - contributed.iloc[-1],
     "Ending balance without fee ($)": gross_ending,
     "Fee impact ($)": gross_ending - ending,
 })
 st.dataframe(summary.round(2), use_container_width=True)
+st.caption(f"Purchasing power uses {inflation:g}% assumed annual inflation and is expressed in starting-date dollars. Other results are nominal.")
 st.caption("Fee impact is the difference in ending value, including lost growth, not just fees paid.")
 st.subheader("Growth after contributions")
 st.line_chart(balances.sub(contributed, axis=0))
 st.download_button("Download historical comparison",
-                   comparison.assign(**{"Total contributed": contributed, "Monthly deposits": deposits}).to_csv(),
+                   comparison.join(real_comparison.add_prefix("Real: ")).assign(**{"Total contributed": contributed, "Monthly deposits": deposits}).to_csv(),
                    "historical_contributions.csv", "text/csv")
 
 with st.expander("Backtest assumptions"):
@@ -89,5 +94,6 @@ with st.expander("Backtest assumptions"):
     Adjusted prices approximate reinvested distributions. The optional fee is an additional hypothetical account fee,
     applied to existing holdings using elapsed calendar days and a 365-day year before each new deposit.
     Cash has no fee. Taxes, transaction costs, slippage and foreign exchange are excluded.
+    Purchasing power uses a constant assumed annual inflation rate, not actual historical CPI.
     Historical returns are not forecasts.
     """)
