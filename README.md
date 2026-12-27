@@ -1,100 +1,192 @@
 # Investment Strategy Analyzer
 
-An interactive tool for comparing savings and investment scenarios, exploring historical portfolio performance, and understanding financial risk. The project combines personal finance simulation with a reproducible market data workflow.
+A Python and Streamlit application for exploring how different saving and investing decisions affect wealth over time.
 
-## What it does
+The idea is to make financial scenarios easier to understand: what happens if someone keeps their money in cash, puts it in a savings account, or invests it regularly? How do inflation, fees, market performance, and risk change the outcome?
 
-- Compares long-term savings and investment scenarios using editable annual returns, fees, inflation and monthly contributions.
-- Shows projected balance, purchasing power, net gains, fee drag and time to a nominal savings target.
+The project brings together personal finance simulations, historical market data, portfolio analysis, and interactive visualizations in one place.
 
-- Collects adjusted closing prices with Yahoo Finance or uses deterministic synthetic demo data.
-- Validates, aligns and persists price histories in SQLite, with a record of each ingestion.
-- Calculates total return, CAGR, annualized volatility, maximum drawdown, Sharpe ratio, beta and correlations.
-- Compares asset performance with a configurable benchmark.
-- Backtests long-only portfolios using custom target weights and buy-and-hold or monthly rebalancing.
-- Compares recurring historical investments with identical deposits kept in cash.
-- Generates reproducible historical-return bootstrap scenarios (not forecasts).
-- Presents the results in an interactive Streamlit dashboard with CSV exports.
+## What you can do
 
-## Savings & Investment
+| Module | What it helps you explore |
+| --- | --- |
+| [Savings & Investment](pages/1_Savings_and_Investment.py) | Compare hypothetical saving and investing plans over 1–50 years. |
+| [Historical Contributions](pages/2_Historical_Contributions.py) | See how regular contributions would have performed in selected historical assets, cash, and savings. |
+| [Portfolio Analytics](app.py) | Build and evaluate a portfolio, compare it with a benchmark, and analyze risk. |
 
-Open **Savings and Investment** in the Streamlit sidebar. Set your initial capital, monthly contribution and investment horizon, then add or edit up to eight scenarios. Compare idle cash, savings and hypothetical investment returns using identical cash flows.
+## Application overview
 
-The default rates are illustrative assumptions, not live rates, recommendations or forecasts. Currency labels do not convert currencies. The comparison can be exported as a summary or a complete monthly CSV.
+### 1. Savings & Investment
 
-## Historical Contributions
+Explore long-term financial decisions without needing historical market data.
 
-Open **Historical Contributions** in the sidebar to compare up to eight assets with the same initial capital and monthly deposits. Select custom start and end dates within the loaded price history to explore specific market periods. The cash baseline earns no interest, while a separate savings baseline compounds at a configurable assumed annual interest rate using the same deposits. The savings rate is illustrative, not a historical bank rate. An optional additional annual account fee shows how costs affect ending balances. The dashboard shows account value, actual contributions, net gains or losses, and fee impact, with CSV export. Set an assumed annual inflation rate to compare nominal balances with purchasing power in starting-date dollars, in both the chart and the CSV.
+- Set starting capital, monthly contributions, and a time horizon.
+- Compare up to eight scenarios with different annual returns and fees.
+- See nominal balances, inflation-adjusted purchasing power, contributions, and net gains.
+- Estimate when a nominal savings target would be reached under each set of assumptions.
+- Export the comparison and monthly projections to CSV.
 
-The initial deposit is invested at the first common close. Monthly deposits use the last observed common close before the next month; the final observed month is excluded. Fractional shares are assumed. The additional annual fee is applied to existing holdings using elapsed calendar days (365-day year), before new contributions. Fee impact compares the ending balance with the same backtest without this fee. Purchasing power uses constant assumed inflation and actual elapsed calendar days (365-day year), not historical CPI. Contributions and gains remain nominal. Transaction costs, taxes, and currency conversion are not modeled. Synthetic mode is for demonstration; Yahoo Finance mode uses historical adjusted closes.
+**Example:** Compare what would happen to an initial $5,000 and $200 in monthly contributions over 20 years if the money were held in cash, saved at an assumed interest rate, or invested under a hypothetical return scenario.
+
+### 2. Historical Contributions
+
+Use historical market prices to explore the effect of investing consistently, rather than trying to predict future returns.
+
+- Choose up to eight assets, a historical date range, initial capital, and monthly contributions.
+- Compare each asset with idle cash and an interest-bearing savings account using identical deposits.
+- Adjust an additional annual investment fee and an assumed annual savings interest rate.
+- Compare nominal account values with inflation-adjusted purchasing power.
+- View investment gains or losses, the impact of fees, and account growth over time.
+- Export the nominal and inflation-adjusted balance histories and contributions to CSV.
+
+**Example:** Use the same initial deposit and monthly contributions to compare SPY, AAPL, savings, and cash over a selected historical period. Change the fee and inflation assumptions to see how much they affect the results.
+
+### 3. Portfolio Analytics
+
+Analyze historical returns and risk for a portfolio of up to ten assets.
+
+- Set custom asset weights and compare buy-and-hold with monthly rebalancing.
+- Select a benchmark and compare portfolio performance against it.
+- Explore indexed returns, drawdowns, relative performance, and asset correlations.
+- Calculate total return, CAGR, annualized volatility, maximum drawdown, Sharpe ratio, and beta.
+- Run a reproducible bootstrap experiment using historical daily returns to explore a range of hypothetical outcomes.
+- Download portfolio histories and asset statistics for further analysis.
 
 ## Example output
 
-![Synthetic historical and scenario analysis](docs/demo-results.png)
+![Historical performance and scenario analysis using synthetic data](docs/demo-results.png)
 
-The chart is generated from the reproducible demo dataset and is not a screenshot of the dashboard.
+*Reproducible example generated from synthetic data, not a screenshot of the live dashboard.*
 
-## Quick start
+## Getting started
 
-Python 3.11 or 3.12 recommended.
+Python 3.11 or 3.12 is recommended.
+
+Clone the repository and create a virtual environment:
 
 ```bash
+git clone https://github.com/jorgemarinajgh-a11y/investment-strategy-analyzer.git
+cd investment-strategy-analyzer
 python -m venv .venv
-source .venv/bin/activate  # Windows: .venv\Scripts\activate
+```
+
+If you are reviewing an open pull request, check out its development branch before running the app so the code matches the features described here.
+
+Activate the environment:
+
+```bash
+source .venv/bin/activate
+```
+
+On Windows, use `.venv\Scripts\activate` instead.
+
+Install the dependencies and launch the app:
+
+```bash
 pip install -r requirements.txt
 streamlit run app.py
 ```
 
-The app defaults to **synthetic demo data**, which requires no price-data connection. The ticker symbols are illustrative; the generated values are not real company prices. Switch to Yahoo Finance for actual historical data (requires network access).
+Open the local Streamlit address shown in the terminal and select a module from the sidebar.
 
-You can also run the command-line interface:
+### Data sources
+
+The historical modules offer two modes:
+
+| Mode | Description |
+| --- | --- |
+| Synthetic demo | Reproducible simulated prices. No market-data connection required. Ticker labels are illustrative. |
+| Yahoo Finance | Historical adjusted closing prices for selected tickers. Requires internet access; availability depends on the provider. |
+
+The default demo mode is useful for exploring the application and testing the calculations without relying on an external data source.
+
+### Command-line interface
+
+Run a historical analysis without opening the dashboard:
 
 ```bash
 python -m src.main --source demo --period 1y --tickers AAPL MSFT GOOGL --benchmark SPY
+```
+
+## Technology and architecture
+
+- **Python** — financial calculations, simulations, and data processing.
+- **pandas and NumPy** — time-series alignment, vectorized calculations, and statistical analysis.
+- **Streamlit** — interactive dashboard, charts, controls, and CSV downloads.
+- **yfinance** — historical adjusted price data.
+- **SQLite** — persistent price snapshots and ingestion logs.
+- **Matplotlib** — reproducible example visualizations.
+- **unittest and GitHub Actions** — automated regression tests and continuous integration.
+
+Historical data workflow:
+
+```text
+Yahoo Finance / synthetic demo
+              |
+   Collect, validate, align
+              |
+     SQLite price snapshots*
+              |
+       Historical analysis
+     /           |          \
+Portfolio     Recurring    Risk and
+backtest      deposits     scenarios
+     \           |          /
+         Streamlit / CLI
+```
+
+*Price snapshots are saved by the portfolio dashboard and CLI. The contribution simulator uses the aligned price history directly. The long-term projection module is independent of historical price data.*
+
+| File or directory | Responsibility |
+| --- | --- |
+| `app.py` | Portfolio research dashboard |
+| `pages/1_Savings_and_Investment.py` | Long-term scenario simulator |
+| `pages/2_Historical_Contributions.py` | Historical recurring investments and savings comparison |
+| `src/data_collection.py` | Data ingestion, validation, demo generation, and SQLite storage |
+| `src/analysis.py` | Return and risk metrics, alignment, and benchmark comparisons |
+| `src/simulation.py` | Portfolio and recurring contribution backtests, savings, inflation, and bootstrap |
+| `src/projections.py` | Constant-rate monthly financial projections |
+| `src/main.py` | Command-line interface |
+| `tests/` | Calculation tests and dashboard smoke tests |
+
+## Calculation methodology
+
+| Area | Assumptions |
+| --- | --- |
+| Long-term projections | Effective annual returns and fees are converted to monthly factors. Contributions arrive at month-end, after growth and fees. |
+| Historical contributions | The initial investment uses the first common closing price. Monthly deposits use the last observed common close before the next month. The final observed month is excluded from monthly deposits. Fractional shares are assumed. |
+| Historical savings and fees | Interest and additional investment fees compound using elapsed calendar days and a 365-day year, before new deposits. Cash and savings have no additional investment fee. |
+| Inflation | Purchasing power uses a constant assumed rate, not historical CPI. Historical results are discounted to the beginning of the selected period. Contributions and reported gains remain nominal. |
+| Portfolio backtests | Long-only portfolios use custom weights. Monthly rebalancing takes place at the final available close before the next month. Recurring contributions are modeled separately. |
+| Risk metrics | Daily volatility is annualized with 252 trading days. CAGR uses elapsed calendar time. Sharpe uses daily excess returns and a configurable risk-free rate. |
+| Bootstrap | Historical daily returns are sampled independently to generate hypothetical paths, not forecasts or confidence guarantees. |
+
+Price histories are aligned using common observed dates without silently filling missing prices. Adjusted closes approximate reinvested distributions. Demo and live observations remain separate in the database.
+
+## Testing
+
+Run the regression tests locally:
+
+```bash
 python -m unittest discover -s tests -v
 ```
 
-## Architecture
+The test suite covers financial calculations, contribution timing, fees, savings interest, inflation, risk metrics, and dashboard smoke tests. GitHub Actions also runs the test suite and the demo CLI workflow.
 
-```text
-Yahoo Finance / reproducible synthetic data
-                 |
-       collect + validate + align
-                 |
-        SQLite price observations
-                 |
-        metrics | portfolio backtest | bootstrap
-                 |
-             CLI / Streamlit
-```
+## Roadmap
 
-| Module | Responsibility |
-|---|---|
-| `src/data_collection.py` | Historical data ingestion, validation and SQLite storage |
-| `src/analysis.py` | Returns, risk measures, alignment and benchmark comparisons |
-| `src/simulation.py` | Historical investment simulation, portfolio rebalancing and bootstrap |
-| `src/main.py` | Command-line interface |
-| `src/projections.py` | Monthly savings and investment scenario comparison |
-| `pages/1_Savings_and_Investment.py` | Interactive savings simulator and CSV export |
-| `pages/2_Historical_Contributions.py` | Recurring historical investments and cash comparison |
-| `app.py` | Interactive historical dashboard and CSV export |
-| `tests/` | Deterministic unit tests |
+The project is under active development. Upcoming improvements include:
 
-## Methodology and limitations
+- Risk and return measures for the recurring contribution comparison.
+- More flexible backtesting periods and rolling analysis.
+- Transaction costs and historical inflation data.
+- Data ingestion monitoring and additional quality checks.
+- A public demo and updated dashboard screenshots.
 
-Long-term projections assume constant effective annual returns and fees, converted to monthly factors. Contributions arrive at month-end, after growth and fees. Purchasing power discounts the projected balance using a constant annual inflation assumption. Fee impact compares the final balance against an otherwise identical zero-fee scenario. Targets are nominal and evaluated at month-end (including the starting balance). Taxes, transaction costs and changing returns are excluded.
+## Limitations
 
-Prices use adjusted closes in live mode; calculations use common observed dates, with no silent forward-fill. Daily risk is annualized with 252 trading days. CAGR uses actual elapsed calendar time. Sharpe uses daily excess returns with a configurable constant annual risk-free rate. The portfolio dashboard assumes fractional shares, no fees, taxes, slippage, contributions or withdrawals. The Historical Contributions page models recurring deposits separately. Monthly rebalancing uses month-end close data for subsequent returns.
-
-Bootstrap scenarios resample daily portfolio returns independently, so they ignore dependence, market regimes and other risks. Historical performance and simulated scenarios do not establish future returns. This project is for education and research, not personalized investment advice or automated trading.
-
-## Development roadmap
-
-- Add scheduled incremental ingestion with monitoring and data-quality checks.
-- Add transaction costs, rolling backtests and benchmark-relative statistics.
-- Add a grounded natural-language report based only on computed metrics, with provenance and validation.
-- Deploy a public demo and add screenshots after deployment.
+This is an educational research tool. It does not execute trades, recommend assets, or predict future returns. Historical and synthetic results are not guarantees of future performance. Taxes, transaction costs, slippage, currency conversion, and individual product terms are not modeled. Constant-rate scenarios and independent return resampling simplify how financial markets behave.
 
 ## License
 
-MIT — see LICENSE.
+MIT — see [LICENSE](LICENSE).
