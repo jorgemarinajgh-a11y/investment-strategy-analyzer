@@ -4,7 +4,7 @@ import streamlit as st
 
 from src.analysis import align_prices
 from src.data_collection import collect
-from src.simulation import inflation_adjusted_values, recurring_backtest, select_price_window
+from src.simulation import inflation_adjusted_values, recurring_backtest, savings_balance, select_price_window
 
 st.set_page_config(page_title="Historical Contributions", layout="wide")
 st.title("Historical Contributions")
@@ -19,6 +19,7 @@ with st.sidebar:
     monthly = st.number_input("Monthly contribution ($)", min_value=0, value=200, step=25)
     annual_fee = st.number_input("Additional annual fee (%)", min_value=0.0, max_value=25.0, value=0.0, step=0.1)
     inflation = st.number_input("Assumed annual inflation (%)", min_value=-10.0, max_value=25.0, value=0.0, step=0.5)
+    savings_rate = st.number_input("Assumed annual savings interest (%)", min_value=0.0, max_value=25.0, value=2.0, step=0.5)
     run = st.button("Run backtest", type="primary")
 
 if run or "contribution_prices" not in st.session_state:
@@ -59,7 +60,9 @@ else:
 
 st.caption(f"{balances.index[0].date()} to {balances.index[-1].date()} · "
            f"${initial:,.0f} initially · ${monthly:,.0f} monthly · {annual_fee:g}% annual fee")
-comparison = balances.assign(**{"Cash (no interest)": contributed})
+savings = savings_balance(contributed, savings_rate / 100)
+baselines = {"Cash (no interest)": contributed, savings.name: savings}
+comparison = balances.assign(**baselines)
 real_comparison = inflation_adjusted_values(comparison, inflation / 100)
 st.metric("Total contributed", f"${contributed.iloc[-1]:,.2f}")
 st.subheader("Account value over time")
@@ -67,7 +70,7 @@ value_basis = st.radio("Value basis", ["Nominal dollars", "Starting-date dollars
 st.line_chart(real_comparison if value_basis == "Starting-date dollars" else comparison)
 st.subheader("Results")
 ending = comparison.iloc[-1]
-gross_ending = gross.assign(**{"Cash (no interest)": contributed}).iloc[-1]
+gross_ending = gross.assign(**baselines).iloc[-1]
 summary = pd.DataFrame({
     "Ending balance ($)": ending,
     "Ending purchasing power ($)": real_comparison.iloc[-1],
@@ -80,7 +83,7 @@ st.dataframe(summary.round(2), use_container_width=True)
 st.caption(f"Purchasing power uses {inflation:g}% assumed annual inflation and is expressed in starting-date dollars. Other results are nominal.")
 st.caption("Fee impact is the difference in ending value, including lost growth, not just fees paid.")
 st.subheader("Growth after contributions")
-st.line_chart(balances.sub(contributed, axis=0))
+st.line_chart(comparison.sub(contributed, axis=0))
 st.download_button("Download historical comparison",
                    comparison.join(real_comparison.add_prefix("Real: ")).assign(**{"Total contributed": contributed, "Monthly deposits": deposits}).to_csv(),
                    "historical_contributions.csv", "text/csv")
@@ -90,10 +93,12 @@ with st.expander("Backtest assumptions"):
     The initial contribution buys fractional shares at the first common closing price.
     Monthly contributions buy more shares at the last common observed close before the next calendar month.
     The final observed month is excluded from monthly deposits because it may be incomplete.
-    Each asset receives identical deposits; cash earns no interest.
+    Each asset and the two cash alternatives receive identical deposits. Cash earns no interest.
+    Savings earns the assumed effective annual interest rate, compounded by elapsed calendar days
+    (365-day year), before each new deposit. The rate is illustrative, not a historical bank rate.
     Adjusted prices approximate reinvested distributions. The optional fee is an additional hypothetical account fee,
     applied to existing holdings using elapsed calendar days and a 365-day year before each new deposit.
-    Cash has no fee. Taxes, transaction costs, slippage and foreign exchange are excluded.
+    Cash and savings have no additional account fee. Taxes, transaction costs, slippage and foreign exchange are excluded.
     Purchasing power uses a constant assumed annual inflation rate, not actual historical CPI.
     Historical returns are not forecasts.
     """)

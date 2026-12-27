@@ -2,7 +2,7 @@ import unittest
 import numpy as np
 import pandas as pd
 
-from src.simulation import inflation_adjusted_values, recurring_backtest, select_price_window
+from src.simulation import inflation_adjusted_values, recurring_backtest, savings_balance, select_price_window
 
 
 class RecurringBacktestTests(unittest.TestCase):
@@ -97,6 +97,27 @@ class RecurringBacktestTests(unittest.TestCase):
         for rate in [-1, float("nan"), float("inf")]:
             with self.assertRaises(ValueError):
                 inflation_adjusted_values(balances, rate)
+
+    def test_savings_interest_uses_elapsed_days_and_deposit_timing(self):
+        dates = pd.to_datetime(["2025-01-01", "2025-07-02", "2026-01-01"])
+        contributed = pd.Series([1000.0, 1200.0, 1400.0], index=dates)
+        savings = savings_balance(contributed, 0.1)
+        self.assertAlmostEqual(savings.iloc[0], 1000)
+        self.assertAlmostEqual(savings.iloc[1], 1000 * 1.1 ** (182 / 365) + 200)
+        self.assertAlmostEqual(savings.iloc[-1], 1100 + 200 * 1.1 ** (183 / 365) + 200)
+
+    def test_zero_savings_interest_matches_cash(self):
+        _, contributed, _ = recurring_backtest(self.prices, 100, 50)
+        savings = savings_balance(contributed, 0)
+        pd.testing.assert_series_equal(savings, contributed, check_names=False)
+
+    def test_savings_rejects_invalid_inputs(self):
+        _, contributed, _ = recurring_backtest(self.prices, 100, 50)
+        for rate in [-1, float("nan"), float("inf")]:
+            with self.assertRaises(ValueError):
+                savings_balance(contributed, rate)
+        with self.assertRaises(ValueError):
+            savings_balance(contributed.iloc[::-1], 0.02)
 
     def test_invalid_inputs(self):
         for initial, monthly in [(-1, 50), (100, -1), (0, 0), (float("nan"), 50)]:

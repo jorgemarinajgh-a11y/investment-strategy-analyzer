@@ -112,3 +112,22 @@ def inflation_adjusted_values(balances, annual_inflation):
     elapsed_years = (balances.index - balances.index[0]).total_seconds() / (365 * 86400)
     factors = (1 + annual_inflation) ** elapsed_years
     return balances.div(factors, axis=0)
+
+
+def savings_balance(contributions, annual_interest=0.0):
+    if not np.isfinite(annual_interest) or annual_interest <= -1:
+        raise ValueError("Annual interest must be greater than -100%.")
+    if (contributions.empty or not isinstance(contributions.index, pd.DatetimeIndex)
+            or contributions.index.hasnans or not contributions.index.is_monotonic_increasing
+            or not contributions.index.is_unique):
+        raise ValueError("Contributions require unique, sorted dates.")
+    if not np.isfinite(contributions.to_numpy()).all() or (contributions < 0).any():
+        raise ValueError("Contributions must be finite and nonnegative.")
+    deposits = contributions.diff().fillna(contributions.iloc[0])
+    if (deposits < 0).any():
+        raise ValueError("Cumulative contributions must not decrease.")
+    balances = deposits.to_numpy(dtype=float, copy=True)
+    elapsed_days = np.diff(contributions.index) / np.timedelta64(1, "D")
+    for i, days in enumerate(elapsed_days, start=1):
+        balances[i] += balances[i - 1] * (1 + annual_interest) ** (days / 365)
+    return pd.Series(balances, index=contributions.index, name="Savings (with interest)")

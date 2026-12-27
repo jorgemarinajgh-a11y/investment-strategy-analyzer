@@ -36,6 +36,12 @@ class DashboardTests(unittest.TestCase):
         results = app.dataframe[0].value
         cash = results.loc["Cash (no interest)"]
         self.assertLess(cash["Ending purchasing power ($)"], cash["Ending balance ($)"])
+        app.number_input[4].set_value(5.0).run(timeout=20)
+        self.assertEqual(len(app.exception), 0)
+        results = app.dataframe[0].value
+        self.assertGreater(results.loc["Savings (with interest)", "Ending balance ($)"],
+                           results.loc["Cash (no interest)", "Ending balance ($)"])
+        self.assertEqual(results.loc["Savings (with interest)", "Fee impact ($)"], 0)
         app.number_input[1].set_value(0)
         app.button[0].click().run(timeout=20)
         self.assertEqual(len(app.exception), 0)
