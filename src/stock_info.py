@@ -1,10 +1,5 @@
+"""Compact historical price summaries."""
 def display_stock_info(ticker_symbol, data):
-    print(f"\n{ticker_symbol}:")
-    print("First price:")
-    print(data["Close"].iloc[0])
-    print("Most recent price:")
-    print(data["Close"].iloc[-1])
-    print("\nMaximum in last year:")
-    print(data["High"].max())
-    print("\nMinimum in last year:")
-    print(data["Low"].min())
+    close = data["Close"]
+    print(f"{ticker_symbol}: first={close.iloc[0]:.2f}, last={close.iloc[-1]:.2f}, "
+          f"min={close.min():.2f}, max={close.max():.2f}")
