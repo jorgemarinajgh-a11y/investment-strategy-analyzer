@@ -2,7 +2,7 @@ import re
 import pandas as pd
 import streamlit as st
 
-from src.analysis import align_prices
+from src.analysis import align_prices, contribution_metrics
 from src.data_collection import collect
 from src.simulation import inflation_adjusted_values, recurring_backtest, savings_balance, select_price_window
 
@@ -82,6 +82,9 @@ summary = pd.DataFrame({
 st.dataframe(summary.round(2), use_container_width=True)
 st.caption(f"Purchasing power uses {inflation:g}% assumed annual inflation and is expressed in starting-date dollars. Other results are nominal.")
 st.caption("Fee impact is the difference in ending value, including lost growth, not just fees paid.")
+st.subheader("Return and risk")
+st.dataframe(contribution_metrics(comparison, contributed).round(2), use_container_width=True)
+st.caption("Metrics remove month-end deposits before calculating returns. Risk is measured on nominal, fee-adjusted returns. Volatility uses 252 observations per year; unavailable metrics are blank.")
 st.subheader("Growth after contributions")
 st.line_chart(comparison.sub(contributed, axis=0))
 st.download_button("Download historical comparison",
@@ -100,5 +103,7 @@ with st.expander("Backtest assumptions"):
     applied to existing holdings using elapsed calendar days and a 365-day year before each new deposit.
     Cash and savings have no additional account fee. Taxes, transaction costs, slippage and foreign exchange are excluded.
     Purchasing power uses a constant assumed annual inflation rate, not actual historical CPI.
+    Time-weighted return compounds period returns after removing deposits. Drawdown uses the resulting wealth index.
+    Volatility is annualized with 252 daily observations; metrics start once a positive balance is invested.
     Historical returns are not forecasts.
     """)

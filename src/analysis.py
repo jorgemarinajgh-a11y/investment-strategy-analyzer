@@ -63,3 +63,29 @@ def metrics_table(prices, benchmark, risk_free_rate=0.0):
 def relative_performance(prices, benchmark):
     normalized = normalize_prices(prices)
     return normalized.div(normalized[benchmark], axis=0) * 100
+
+
+def contribution_metrics(balances, contributed):
+    if not balances.index.equals(contributed.index):
+        raise ValueError("Balances and contributions must share dates.")
+    if not np.isfinite(balances.to_numpy()).all() or not np.isfinite(contributed.to_numpy()).all():
+        raise ValueError("Balances and contributions must be finite.")
+    previous = balances.shift()
+    deposits = contributed.diff()
+    returns = balances.sub(deposits, axis=0).div(previous.where(previous > 0)) - 1
+    results = {}
+    for name in balances:
+        daily = returns[name].dropna()
+        if daily.empty:
+            results[name] = [np.nan, np.nan, np.nan]
+            continue
+        growth = (1 + daily).cumprod()
+        peak = growth.cummax().clip(lower=1)
+        results[name] = [
+            (growth.iloc[-1] - 1) * 100,
+            daily.std() * np.sqrt(TRADING_DAYS) * 100,
+            (growth / peak - 1).min() * 100,
+        ]
+    return pd.DataFrame.from_dict(results, orient="index", columns=[
+        "Time-weighted return (%)", "Annual volatility (%)", "Max drawdown (%)"
+    ])
