@@ -5,7 +5,7 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
-from src.analysis import align_prices, calculate_return, calculate_volatility, drawdown, metrics, normalize_prices, relative_performance
+from src.analysis import align_prices, calculate_return, calculate_volatility, contribution_metrics, drawdown, metrics, normalize_prices, relative_performance, rolling_contribution_returns
 from src.data_collection import demo_close, clean_close, save_snapshot
 from src.simulation import simulator, simulate_all, portfolio_value, bootstrap_scenarios
 
@@ -16,6 +16,48 @@ class AnalyticsTests(unittest.TestCase):
         self.a = pd.Series([100., 120., 90., 110.], index=self.dates)
         self.b = pd.Series([100., 100., 100., 100.], index=self.dates)
         self.prices = pd.DataFrame({"A": self.a, "B": self.b})
+
+    def test_contributions_do_not_create_returns(self):
+        contributed = pd.Series([100., 200., 300., 400.], index=self.dates)
+        balances = pd.DataFrame({"Cash": contributed})
+        result = contribution_metrics(balances, contributed)
+        np.testing.assert_allclose(result.loc["Cash"], [0, 0, 0])
+
+    def test_risk_metrics_remove_month_end_deposits(self):
+        contributed = pd.Series([100., 150., 150., 200.], index=self.dates)
+        balances = pd.DataFrame({"A": [100., 130., 156., 206.]}, index=self.dates)
+        result = contribution_metrics(balances, contributed).loc["A"]
+        daily = pd.Series([-0.2, 0.2, 0.0])
+        self.assertAlmostEqual(result["Time-weighted return (%)"], -4)
+        self.assertAlmostEqual(result["Max drawdown (%)"], -20)
+        self.assertAlmostEqual(result["Annual volatility (%)"], daily.std() * np.sqrt(252) * 100)
+
+    def test_risk_metrics_start_after_first_funded_observation(self):
+        contributed = pd.Series([0., 0., 100., 100.], index=self.dates)
+        balances = pd.DataFrame({"A": [0., 0., 100., 110.]}, index=self.dates)
+        result = contribution_metrics(balances, contributed).loc["A"]
+        self.assertAlmostEqual(result["Time-weighted return (%)"], 10)
+        self.assertAlmostEqual(result["Max drawdown (%)"], 0)
+        self.assertTrue(np.isnan(result["Annual volatility (%)"]))
+        empty = contribution_metrics(balances.iloc[:3], contributed.iloc[:3])
+        self.assertTrue(empty.isna().all().all())
+
+    def test_rolling_returns_compound_without_deposits(self):
+        contributed = pd.Series([100., 150., 150., 200.], index=self.dates)
+        balances = pd.DataFrame({"A": [100., 130., 156., 206.], "Cash": contributed})
+        result = rolling_contribution_returns(balances, contributed, 2)
+        self.assertTrue(result.iloc[:2].isna().all().all())
+        np.testing.assert_allclose(result["A"].iloc[2:], [-4, 20])
+        np.testing.assert_allclose(result["Cash"].iloc[2:], [0, 0])
+
+    def test_rolling_returns_require_full_funded_window(self):
+        contributed = pd.Series([0., 0., 100., 100.], index=self.dates)
+        balances = pd.DataFrame({"A": [0., 0., 100., 110.]}, index=self.dates)
+        self.assertTrue(rolling_contribution_returns(balances, contributed, 2).isna().all().all())
+        self.assertAlmostEqual(rolling_contribution_returns(balances, contributed, 1).iloc[-1]["A"], 10)
+        for window in (0, -1, 1.5, True):
+            with self.assertRaises(ValueError):
+                rolling_contribution_returns(balances, contributed, window)
 
     def test_return_and_drawdown(self):
         frame = self.a.to_frame("Close")

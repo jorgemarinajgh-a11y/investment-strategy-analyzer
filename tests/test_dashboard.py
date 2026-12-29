@@ -42,6 +42,13 @@ class DashboardTests(unittest.TestCase):
         self.assertGreater(results.loc["Savings (with interest)", "Ending balance ($)"],
                            results.loc["Cash (no interest)", "Ending balance ($)"])
         self.assertEqual(results.loc["Savings (with interest)", "Fee impact ($)"], 0)
+        risk = app.dataframe[1].value
+        self.assertAlmostEqual(risk.loc["Cash (no interest)", "Time-weighted return (%)"], 0)
+        self.assertAlmostEqual(risk.loc["Cash (no interest)", "Max drawdown (%)"], 0)
+        rolling_window = next(widget for widget in app.selectbox
+                              if widget.label == "Rolling window (observations)")
+        rolling_window.set_value(63).run(timeout=20)
+        self.assertEqual(len(app.exception), 0)
         app.number_input[1].set_value(0)
         app.button[0].click().run(timeout=20)
         self.assertEqual(len(app.exception), 0)
