@@ -2,7 +2,7 @@ import re
 import pandas as pd
 import streamlit as st
 
-from src.analysis import align_prices, contribution_metrics
+from src.analysis import align_prices, contribution_metrics, rolling_contribution_returns
 from src.data_collection import collect
 from src.simulation import inflation_adjusted_values, recurring_backtest, savings_balance, select_price_window
 
@@ -85,6 +85,14 @@ st.caption("Fee impact is the difference in ending value, including lost growth,
 st.subheader("Return and risk")
 st.dataframe(contribution_metrics(comparison, contributed).round(2), use_container_width=True)
 st.caption("Metrics remove month-end deposits before calculating returns. Risk is measured on nominal, fee-adjusted returns. Volatility uses 252 observations per year; unavailable metrics are blank.")
+st.subheader("Rolling returns")
+window = st.selectbox("Rolling window (observations)", [21, 63, 126, 252])
+rolling = rolling_contribution_returns(comparison, contributed, window).dropna(how="all")
+if rolling.empty:
+    st.info("Select a longer funded history or a shorter rolling window.")
+else:
+    st.line_chart(rolling)
+st.caption("Each point shows the compounded return (%) over the previous selected number of observed intervals, after removing deposits. Windows are not calendar months or years.")
 st.subheader("Growth after contributions")
 st.line_chart(comparison.sub(contributed, axis=0))
 st.download_button("Download historical comparison",

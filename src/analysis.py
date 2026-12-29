@@ -65,14 +65,18 @@ def relative_performance(prices, benchmark):
     return normalized.div(normalized[benchmark], axis=0) * 100
 
 
-def contribution_metrics(balances, contributed):
+def contribution_returns(balances, contributed):
     if not balances.index.equals(contributed.index):
         raise ValueError("Balances and contributions must share dates.")
     if not np.isfinite(balances.to_numpy()).all() or not np.isfinite(contributed.to_numpy()).all():
         raise ValueError("Balances and contributions must be finite.")
     previous = balances.shift()
     deposits = contributed.diff()
-    returns = balances.sub(deposits, axis=0).div(previous.where(previous > 0)) - 1
+    return balances.sub(deposits, axis=0).div(previous.where(previous > 0)) - 1
+
+
+def contribution_metrics(balances, contributed):
+    returns = contribution_returns(balances, contributed)
     results = {}
     for name in balances:
         daily = returns[name].dropna()
@@ -89,3 +93,11 @@ def contribution_metrics(balances, contributed):
     return pd.DataFrame.from_dict(results, orient="index", columns=[
         "Time-weighted return (%)", "Annual volatility (%)", "Max drawdown (%)"
     ])
+
+
+def rolling_contribution_returns(balances, contributed, window):
+    if not isinstance(window, int) or isinstance(window, bool) or window < 1:
+        raise ValueError("The rolling window must be a positive number of observations.")
+    factors = 1 + contribution_returns(balances, contributed)
+    growth = factors.rolling(window, min_periods=window).apply(np.prod, raw=True)
+    return (growth - 1) * 100

@@ -5,7 +5,7 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
-from src.analysis import align_prices, calculate_return, calculate_volatility, contribution_metrics, drawdown, metrics, normalize_prices, relative_performance
+from src.analysis import align_prices, calculate_return, calculate_volatility, contribution_metrics, drawdown, metrics, normalize_prices, relative_performance, rolling_contribution_returns
 from src.data_collection import demo_close, clean_close, save_snapshot
 from src.simulation import simulator, simulate_all, portfolio_value, bootstrap_scenarios
 
@@ -41,6 +41,23 @@ class AnalyticsTests(unittest.TestCase):
         self.assertTrue(np.isnan(result["Annual volatility (%)"]))
         empty = contribution_metrics(balances.iloc[:3], contributed.iloc[:3])
         self.assertTrue(empty.isna().all().all())
+
+    def test_rolling_returns_compound_without_deposits(self):
+        contributed = pd.Series([100., 150., 150., 200.], index=self.dates)
+        balances = pd.DataFrame({"A": [100., 130., 156., 206.], "Cash": contributed})
+        result = rolling_contribution_returns(balances, contributed, 2)
+        self.assertTrue(result.iloc[:2].isna().all().all())
+        np.testing.assert_allclose(result["A"].iloc[2:], [-4, 20])
+        np.testing.assert_allclose(result["Cash"].iloc[2:], [0, 0])
+
+    def test_rolling_returns_require_full_funded_window(self):
+        contributed = pd.Series([0., 0., 100., 100.], index=self.dates)
+        balances = pd.DataFrame({"A": [0., 0., 100., 110.]}, index=self.dates)
+        self.assertTrue(rolling_contribution_returns(balances, contributed, 2).isna().all().all())
+        self.assertAlmostEqual(rolling_contribution_returns(balances, contributed, 1).iloc[-1]["A"], 10)
+        for window in (0, -1, 1.5, True):
+            with self.assertRaises(ValueError):
+                rolling_contribution_returns(balances, contributed, window)
 
     def test_return_and_drawdown(self):
         frame = self.a.to_frame("Close")
