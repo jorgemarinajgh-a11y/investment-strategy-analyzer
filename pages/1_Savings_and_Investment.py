@@ -28,7 +28,7 @@ defaults = pd.DataFrame({
     "Annual fee (%)": [0.0, 0.0, 0.25],
 })
 edited = st.data_editor(
-    defaults, hide_index=True, num_rows="dynamic", use_container_width=True,
+    defaults, hide_index=True, num_rows="dynamic", width="stretch",
     column_config={
         "Scenario": st.column_config.TextColumn(required=True, max_chars=60),
         "Annual return (%)": st.column_config.NumberColumn(min_value=-99.0, max_value=100.0,
@@ -61,7 +61,7 @@ if use_target:
         lambda n: "Not reached" if pd.isna(n) else f"{int(n) // 12}y {int(n) % 12}m")
 else:
     display = display.drop(columns="Months to target")
-st.dataframe(display, use_container_width=True)
+st.dataframe(display, width="stretch")
 
 nominal, real, contributions = st.tabs(["Projected balance", "Purchasing power", "Contributions and growth"])
 with nominal:

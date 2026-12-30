@@ -79,11 +79,11 @@ summary = pd.DataFrame({
     "Ending balance without fee ($)": gross_ending,
     "Fee impact ($)": gross_ending - ending,
 })
-st.dataframe(summary.round(2), use_container_width=True)
+st.dataframe(summary.round(2), width="stretch")
 st.caption(f"Purchasing power uses {inflation:g}% assumed annual inflation and is expressed in starting-date dollars. Other results are nominal.")
 st.caption("Fee impact is the difference in ending value, including lost growth, not just fees paid.")
 st.subheader("Return and risk")
-st.dataframe(contribution_metrics(comparison, contributed).round(2), use_container_width=True)
+st.dataframe(contribution_metrics(comparison, contributed).round(2), width="stretch")
 st.caption("Metrics remove month-end deposits before calculating returns. Risk is measured on nominal, fee-adjusted returns. Volatility uses 252 observations per year; unavailable metrics are blank.")
 st.subheader("Rolling returns")
 window = st.selectbox("Rolling window (observations)", [21, 63, 126, 252])
