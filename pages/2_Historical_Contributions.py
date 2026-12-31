@@ -2,7 +2,7 @@ import re
 import pandas as pd
 import streamlit as st
 
-from src.analysis import align_prices, contribution_metrics, rolling_contribution_returns
+from src.analysis import align_prices, contribution_metrics, rolling_contribution_returns, rolling_contribution_volatility
 from src.data_collection import collect
 from src.simulation import inflation_adjusted_values, recurring_backtest, savings_balance, select_price_window
 
@@ -93,6 +93,13 @@ if rolling.empty:
 else:
     st.line_chart(rolling)
 st.caption("Each point shows the compounded return (%) over the previous selected number of observed intervals, after removing deposits. Windows are not calendar months or years.")
+st.subheader("Rolling annualized volatility")
+rolling_volatility = rolling_contribution_volatility(comparison, contributed, window).dropna(how="all")
+if rolling_volatility.empty:
+    st.info("Select a longer funded history or a shorter rolling window.")
+else:
+    st.line_chart(rolling_volatility)
+st.caption("Annualized sample volatility (%) of deposit-adjusted returns over the same rolling window, using 252 observations per year.")
 st.subheader("Growth after contributions")
 st.line_chart(comparison.sub(contributed, axis=0))
 st.download_button("Download historical comparison",

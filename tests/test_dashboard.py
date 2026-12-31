@@ -49,6 +49,7 @@ class DashboardTests(unittest.TestCase):
                               if widget.label == "Rolling window (observations)")
         rolling_window.set_value(63).run(timeout=20)
         self.assertEqual(len(app.exception), 0)
+        self.assertIn("Rolling annualized volatility", [header.value for header in app.subheader])
         app.number_input[1].set_value(0)
         app.button[0].click().run(timeout=20)
         self.assertEqual(len(app.exception), 0)
