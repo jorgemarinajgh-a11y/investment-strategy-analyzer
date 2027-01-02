@@ -101,3 +101,23 @@ def rolling_contribution_returns(balances, contributed, window):
     factors = 1 + contribution_returns(balances, contributed)
     growth = factors.rolling(window, min_periods=window).apply(np.prod, raw=True)
     return (growth - 1) * 100
+
+
+def rolling_contribution_volatility(balances, contributed, window):
+    if not isinstance(window, int) or isinstance(window, bool) or window < 2:
+        raise ValueError("The volatility window must contain at least two observations.")
+    returns = contribution_returns(balances, contributed)
+    return returns.rolling(window, min_periods=window).std() * np.sqrt(TRADING_DAYS) * 100
+
+
+def rolling_contribution_drawdown(balances, contributed, window):
+    if not isinstance(window, int) or isinstance(window, bool) or window < 1:
+        raise ValueError("The rolling window must be a positive number of observations.")
+
+    def max_drawdown(period_returns):
+        wealth = np.concatenate(([1.0], np.cumprod(1 + period_returns)))
+        peak = np.maximum.accumulate(wealth)
+        return (wealth / peak - 1).min() * 100
+
+    returns = contribution_returns(balances, contributed)
+    return returns.rolling(window, min_periods=window).apply(max_drawdown, raw=True)

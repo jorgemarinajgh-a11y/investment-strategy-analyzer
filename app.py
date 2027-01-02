@@ -29,7 +29,7 @@ with st.sidebar:
             weights[ticker] = st.number_input(f"{ticker} allocation (%)", 0.0, 100.0,
                                               100.0 / len(symbols), step=0.5, key=f"w_{ticker}")
         st.caption(f"Total allocation: {sum(weights.values()):.1f}%")
-    run = st.button("Run analysis", type="primary", use_container_width=True)
+    run = st.button("Run analysis", type="primary", width="stretch")
     st.caption("Research tool. No trades, recommendations, or price forecasts.")
 
 if run or "result" not in st.session_state:
@@ -79,7 +79,7 @@ with overview:
     st.area_chart(drawdown_series(values) * 100, color="#e76f51")
     st.subheader("Portfolio versus benchmark")
     summary = pd.DataFrame([portfolio_metrics, bench_metrics], index=["Portfolio", benchmark])
-    st.dataframe(summary.round(2), use_container_width=True)
+    st.dataframe(summary.round(2), width="stretch")
     st.write("Target allocation")
     st.bar_chart(pd.Series(weights, name="Allocation").mul(100))
     st.download_button("Download portfolio and benchmark history", pd.concat([values, bench_values.rename(benchmark)], axis=1).to_csv(),
@@ -91,17 +91,17 @@ with assets:
     st.line_chart(relative_performance(prices, benchmark))
     st.subheader("Asset risk and return")
     table = metrics_table(prices, benchmark, rf)
-    st.dataframe(table.round(2), use_container_width=True)
+    st.dataframe(table.round(2), width="stretch")
     st.download_button("Download asset metrics", table.to_csv(), "asset_metrics.csv", "text/csv")
     st.subheader("Daily return correlations")
-    st.dataframe(prices.pct_change().dropna().corr().round(2), use_container_width=True)
+    st.dataframe(prices.pct_change().dropna().corr().round(2), width="stretch")
 with scenarios:
     st.subheader("Historical return bootstrap")
     st.caption("Resamples observed portfolio daily returns independently; does not predict actual market prices.")
     horizon = st.slider("Trading-day horizon", 21, 252, 126, step=21)
     bands = bootstrap_scenarios(values, horizon=horizon, paths=1000, seed=42)
     st.line_chart(bands)
-    st.dataframe(bands.tail(1).round(2), use_container_width=True)
+    st.dataframe(bands.tail(1).round(2), width="stretch")
     st.caption("1,000 scenarios; 5th/50th/95th percentiles are pointwise across paths, not confidence guarantees.")
 with methodology:
     st.markdown("""

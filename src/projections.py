@@ -42,7 +42,10 @@ def project(initial, monthly, months, scenario, inflation=0):
         no_fee_balance = no_fee_balance * growth + monthly
         contributed += monthly
         total_fees += fee
-        real_value = balance / inflation_factor ** month
+        try:
+            real_value = balance / inflation_factor ** month
+        except (OverflowError, ZeroDivisionError) as error:
+            raise ValueError("Projection exceeds the supported numeric range.") from error
         rows.append((month, balance, real_value, contributed, balance - contributed,
                      total_fees, no_fee_balance - balance))
 

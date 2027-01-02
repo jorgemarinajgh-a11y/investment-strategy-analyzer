@@ -2,7 +2,7 @@ import re
 import pandas as pd
 import streamlit as st
 
-from src.analysis import align_prices, contribution_metrics, rolling_contribution_returns
+from src.analysis import align_prices, contribution_metrics, rolling_contribution_returns, rolling_contribution_volatility, rolling_contribution_drawdown
 from src.data_collection import collect
 from src.simulation import inflation_adjusted_values, recurring_backtest, savings_balance, select_price_window
 
@@ -79,11 +79,11 @@ summary = pd.DataFrame({
     "Ending balance without fee ($)": gross_ending,
     "Fee impact ($)": gross_ending - ending,
 })
-st.dataframe(summary.round(2), use_container_width=True)
+st.dataframe(summary.round(2), width="stretch")
 st.caption(f"Purchasing power uses {inflation:g}% assumed annual inflation and is expressed in starting-date dollars. Other results are nominal.")
 st.caption("Fee impact is the difference in ending value, including lost growth, not just fees paid.")
 st.subheader("Return and risk")
-st.dataframe(contribution_metrics(comparison, contributed).round(2), use_container_width=True)
+st.dataframe(contribution_metrics(comparison, contributed).round(2), width="stretch")
 st.caption("Metrics remove month-end deposits before calculating returns. Risk is measured on nominal, fee-adjusted returns. Volatility uses 252 observations per year; unavailable metrics are blank.")
 st.subheader("Rolling returns")
 window = st.selectbox("Rolling window (observations)", [21, 63, 126, 252])
@@ -93,6 +93,20 @@ if rolling.empty:
 else:
     st.line_chart(rolling)
 st.caption("Each point shows the compounded return (%) over the previous selected number of observed intervals, after removing deposits. Windows are not calendar months or years.")
+st.subheader("Rolling annualized volatility")
+rolling_volatility = rolling_contribution_volatility(comparison, contributed, window).dropna(how="all")
+if rolling_volatility.empty:
+    st.info("Select a longer funded history or a shorter rolling window.")
+else:
+    st.line_chart(rolling_volatility)
+st.caption("Annualized sample volatility (%) of deposit-adjusted returns over the same rolling window, using 252 observations per year.")
+st.subheader("Rolling maximum drawdown")
+rolling_drawdown = rolling_contribution_drawdown(comparison, contributed, window).dropna(how="all")
+if rolling_drawdown.empty:
+    st.info("Select a longer funded history or a shorter rolling window.")
+else:
+    st.line_chart(rolling_drawdown)
+st.caption("Worst peak-to-trough loss (%) within each rolling window, based on deposit-adjusted returns. Each window starts at a wealth index of 1.")
 st.subheader("Growth after contributions")
 st.line_chart(comparison.sub(contributed, axis=0))
 st.download_button("Download historical comparison",

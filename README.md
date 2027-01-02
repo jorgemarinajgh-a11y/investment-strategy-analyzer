@@ -38,7 +38,7 @@ Use historical market prices to explore the effect of investing consistently, ra
 - Compare nominal account values with inflation-adjusted purchasing power.
 - View investment gains or losses, the impact of fees, and account growth over time.
 - Compare time-weighted return, annualized volatility, and maximum drawdown without treating deposits as investment returns.
-- Explore rolling returns over 21, 63, 126 or 252 observed intervals to compare how performance changes through time.
+- Explore rolling returns, annualized volatility, and maximum drawdown over 21, 63, 126 or 252 observed intervals to compare how performance and risk change through time.
 - Export the nominal and inflation-adjusted balance histories and contributions to CSV.
 
 **Example:** Use the same initial deposit and monthly contributions to compare SPY, AAPL, savings, and cash over a selected historical period. Change the fee and inflation assumptions to see how much they affect the results.
@@ -161,7 +161,7 @@ backtest      deposits     scenarios
 | Inflation | Purchasing power uses a constant assumed rate, not historical CPI. Historical results are discounted to the beginning of the selected period. Contributions and reported gains remain nominal. |
 | Portfolio backtests | Long-only portfolios use custom weights. Monthly rebalancing takes place at the final available close before the next month. Recurring contributions are modeled separately. |
 | Contribution risk | Returns remove new end-of-period deposits before dividing by the previous funded balance. Time-weighted return compounds these returns; drawdown measures losses from the peak of that wealth index. Volatility uses 252 observations per year. Unavailable metrics are left blank. |
-| Rolling returns | Compounds the same deposit-adjusted returns over a fixed number of observed intervals; incomplete funded windows are excluded. Results are not annualized. |
+| Rolling analysis | Compounds deposit-adjusted returns and calculates annualized sample volatility and maximum peak-to-trough loss over a fixed number of observed intervals; incomplete funded windows are excluded. Drawdown resets the wealth index at each window start. Returns are not annualized; volatility uses 252 observations per year. |
 | Risk metrics | Daily volatility is annualized with 252 trading days. CAGR uses elapsed calendar time. Sharpe uses daily excess returns and a configurable risk-free rate. |
 | Bootstrap | Historical daily returns are sampled independently to generate hypothetical paths, not forecasts or confidence guarantees. |
 
@@ -181,7 +181,7 @@ The test suite covers financial calculations, contribution timing, fees, savings
 
 The project is under active development. Upcoming improvements include:
 
-- More flexible backtesting periods and rolling risk metrics.
+- More flexible backtesting periods.
 - Transaction costs and historical inflation data.
 - Data ingestion monitoring and additional quality checks.
 - A public demo and updated dashboard screenshots.

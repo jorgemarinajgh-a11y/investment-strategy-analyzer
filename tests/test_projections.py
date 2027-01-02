@@ -31,6 +31,28 @@ class ProjectionTests(unittest.TestCase):
         result = project(1000, 0, 12, Scenario("Loss", -.2))
         self.assertAlmostEqual(result.iloc[-1]["Net gain"], -200)
 
+    def test_combined_growth_fees_and_deflation(self):
+        annual_return = .10
+        annual_fee = .02
+        inflation = -.05
+        result = project(1000, 100, 12, Scenario("Combined", annual_return, annual_fee), inflation)
+        net_factor = ((1 + annual_return) * (1 - annual_fee)) ** (1 / 12)
+        gross_factor = (1 + annual_return) ** (1 / 12)
+        expected = 1000 * net_factor ** 12 + 100 * sum(net_factor ** i for i in range(12))
+        without_fees = 1000 * gross_factor ** 12 + 100 * sum(gross_factor ** i for i in range(12))
+        final = result.iloc[-1]
+        self.assertAlmostEqual(final["Balance"], expected)
+        self.assertAlmostEqual(final["Real value"], expected / (1 + inflation))
+        self.assertAlmostEqual(final["Contributed"], 2200)
+        self.assertAlmostEqual(final["Net gain"], expected - 2200)
+        self.assertAlmostEqual(final["Fee impact"], without_fees - expected)
+
+    def test_extreme_inflation_reports_numeric_range(self):
+        for inflation in (-1 + 1e-15, 1e308):
+            with self.subTest(inflation=inflation):
+                with self.assertRaisesRegex(ValueError, "supported numeric range"):
+                    project(1000, 0, 600, Scenario("Cash", 0), inflation)
+
     def test_target_reached(self):
         histories, summary = compare_scenarios(1000, 100, 12, [Scenario("Cash", 0)], target=1500)
         self.assertEqual(summary.loc["Cash", "Months to target"], 5)
